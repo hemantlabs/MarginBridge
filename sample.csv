@@ -1,0 +1,2 @@
+product,plan_units,plan_price,plan_discount,plan_unit_cost,plan_fixed,actual_units,actual_price,actual_discount,actual_unit_cost,actual_fixed
+Core,1000,1500,100,800,200000,1200,1550,200,900,240000

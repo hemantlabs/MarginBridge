@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MarginBridge · Operating profit analysis</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f4f0;color:#182d49;font:15px/1.5 system-ui;margin:0;font-variant-numeric:tabular-nums}
+main,header{max-width:1170px;margin:auto;padding:20px 3%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #d6dadf}header b{font-size:22px;letter-spacing:-1px}a{color:#2156a6}button,a{font-weight:600;font-size:14px}button,input{border:1px solid #ccd4db;border-radius:8px;background:white;color:inherit;padding:9px;cursor:pointer}button:hover,button:focus,input:focus{outline:2px solid #467ccd}
+h1{font:normal clamp(32px,4.7vw,56px)/1.12 Georgia;letter-spacing:-1.6px;margin:7px 0 22px}h2{font-size:19px;margin:0 0 12px}small{font:bold 11px monospace;letter-spacing:1px;text-transform:uppercase}p{margin:8px 0;color:#495d74}
+.stats,.panels{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.panels{grid-template-columns:1.7fr 1fr;margin:16px 0}
+article,section{background:white;border:1px solid #dde1e6;border-radius:16px;padding:20px;min-width:0}
+article{background:#182d49;color:white}article small{color:#bed2f0}article strong{display:block;font-size:clamp(22px,3vw,32px);letter-spacing:-1px}article span{color:#dbe6f2}
+.bar{display:grid;grid-template-columns:78px 1fr 100px;gap:8px;align-items:center;text-align:left;width:100%;margin-top:4px;border:0;padding:7px 3px}.bar b{text-align:right}.bar i{height:23px;position:relative;background:#f0f4f8;border-radius:3px}.bar em,.bar u{position:absolute;height:100%;border-radius:3px}.bar u{width:1px;background:#9aacbc}
+.note{background:#eaf1fb;border-radius:10px;padding:13px;margin-top:14px;min-height:74px}
+label{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;align-items:center;margin-top:10px;font-size:13px;font-weight:600}
+input{font:inherit;min-width:0;width:100%;text-align:right;cursor:text}input:invalid{border-color:#b34224}
+.primary{background:#214ea0;color:white;border:0;padding:12px 14px}footer{padding:20px 0}.neg{color:#ffc1ab}.pos{color:#97ead4}
+@media(max-width:850px){.panels{grid-template-columns:1fr}.stats{gap:6px}article{padding:12px}}
+@media(max-width:580px){.stats{grid-template-columns:1fr}article{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}article span{font-size:12px}article small{font-size:10px}section{padding:13px}.bar{grid-template-columns:62px 1fr 86px;font-size:12px}}
+@media print{button:not(.bar),nav,footer{display:none}*{print-color-adjust:exact}.panels{grid-template-columns:1fr 1fr}}
+</style>
+<header><b>◩ MarginBridge</b><nav><a href="https://github.com/Leoooo07/MarginBridge">Python & Excel</a><button onclick="window.print()">Print report</button></nav></header>
+<main><small>FP&amp;A &nbsp; / &nbsp; Plan vs actual &nbsp; / &nbsp; INR</small>
+<h1 id="headline">Operating profit review</h1>
+<div id="stats" class="stats"></div>
+<div class="panels"><section><div class="row"><h2>Profit bridge</h2><small>Choose a bar to inspect</small></div>
+<div id="chart"></div><div class="note" id="explain" aria-live="polite"></div>
+<p id="check"></p></section>
+<section><div class="row"><h2>Scenario inputs</h2><button onclick="resetCase()">Reset sample</button></div>
+<p>One product, one period. Use whole rupees per unit, except for total fixed costs.</p>
+<form id="inputs" onsubmit="return false"></form>
+<p id="action"></p><button class="primary" id="csv" onclick="downloadCSV()">Export Python input CSV</button></section></div>
+<section><h2>Multi-product analysis</h2>Export the CSV and add one row per product. Allocate shared fixed costs only once. The <a href="https://github.com/Leoooo07/MarginBridge#run-the-python-report">Python script</a> builds an Excel workbook with a profit review, product variances and an input snapshot.</section>
+<footer>Hemant Raut · Fictional sample · Calculations stay in this browser. Reload restores the example.</footer></main>
+<script>
+function bridge([u,p,d,c,f,q,a,b,k,g]){
+ const start=u*(p-d-c)-f,end=q*(a-b-k)-g
+ const impacts=[(q-u)*(p-d-c),q*(a-p),q*(d-b),q*(c-k),f-g]
+ return {start,end,impacts,plan:u*(p-d),actual:q*(a-b)}
+}
+const el=id=>document.getElementById(id)
+const labels=['Plan','Volume','List price','Discount','Unit cost','Fixed cost','Actual']
+const cash=v=>(v<0?'−':'')+'₹'+Math.abs(v).toLocaleString('en-IN')
+const signed=v=>(v>0?'+':'')+cash(v)
+const initial=[1000,1500,100,800,200000,1200,1550,200,900,240000]
+let selected=3
+function resetCase(){
+ selected=3
+ el('inputs').innerHTML='<label><span>Driver</span><span>Plan</span><span>Actual</span></label>'+['Units','List price','Discount','Unit cost','Fixed costs'].map((name,i)=>`<label><span>${name}</span>${[i,i+5].map(n=>`<input type="number" aria-label="${n<5?'Plan':'Actual'} ${name}" id="v${n}" required min="0" max="${i===4?999999999:1000000}" step="1" value="${initial[n]}">`).join('')}</label>`).join('')
+ update()
+}
+function values(){return initial.map((_,i)=>Number(el('v'+i).value))}
+function update(){
+ const v=values(),[u,p,d,c,f,q,a,b,k,g]=v
+ const bad=!el('inputs').checkValidity()||d>p||b>a
+ el('csv').disabled=bad
+ if(bad){
+  for(const id of ['stats','chart','check','action'])el(id).innerHTML=''
+  el('headline').textContent='Check the inputs'
+  el('explain').textContent='Use positive or zero whole numbers. Discount cannot exceed list price. Maximum one million units or rupees per unit, and ₹99,99,99,999 fixed costs.'
+  return
+ }
+ const {start,end,impacts,plan,actual}=bridge(v)
+ const margin=(profit,sales)=>sales?(100*profit/sales).toFixed(1)+'%':'N/A'
+ const verb=x=>x>0?'up':x<0?'down':'flat'
+ el('headline').textContent='Sales '+verb(actual-plan)+', operating profit '+verb(end-start)+'.'
+ el('stats').innerHTML=[['Net sales',cash(actual),signed(actual-plan),actual-plan],['Operating profit',cash(end),signed(end-start),end-start],['Operating margin',margin(end,actual),'Plan '+margin(start,plan),0]].map(([n,x,y,z])=>`<article><small>${n}</small><strong>${x}</strong><span class="${z<0?'neg':z>0?'pos':''}">${y}</span></article>`).join('')
+ const steps=[0,start]
+ impacts.forEach(x=>steps.push(steps.at(-1)+x))
+ const lo=Math.min(...steps),range=Math.max(...steps)-lo||1
+ el('chart').innerHTML=[start,...impacts,end].map((x,i)=>{
+ const from=i===6?0:steps[i],left=(Math.min(from,from+x)-lo)/range*100
+ return `<button class="bar" onclick="selected=${i};update();el('chart').children[${i}].focus()"><span>${labels[i]}</span><i><u style="left:${-lo/range*100}%"></u><em style="left:${left}%;width:${Math.abs(x)/range*100}%;background:${i===0||i===6?'#315bb4':x<0?'#d46544':'#14866f'}"></em></i><b>${i===0||i===6?cash(x):signed(x)}</b></button>`
+ }).join('')
+ const notes=[u+' units × '+cash(p-d-c)+' contribution less '+cash(f)+' fixed costs.',(q-u)+' extra units × '+cash(p-d-c)+' planned contribution.',q+' actual units × '+signed(a-p)+' list price change.',q+' actual units × '+signed(d-b)+' discount savings per unit.',q+' actual units × '+signed(c-k)+' cost savings per unit.',cash(f)+' planned less '+cash(g)+' actual overhead.',q+' units × '+cash(a-b-k)+' contribution less '+cash(g)+' fixed costs.']
+ el('explain').textContent=labels[selected]+' · '+notes[selected]
+ el('check').textContent='Unexplained difference '+cash(end-steps.at(-1))+' · Volume measured at planned contribution.'
+ el('action').textContent=end>=start?'Plan met. Change the drivers to stress-test profit.':q?'To reach planned profit at this volume, raise net price by at least '+cash(Math.ceil((start-end)/q))+' per unit, holding costs fixed.':'At zero volume, a price change cannot recover profit.'
+}
+function downloadCSV(){
+ const a=document.createElement('a')
+ a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('product,plan_units,plan_price,plan_discount,plan_unit_cost,plan_fixed,actual_units,actual_price,actual_discount,actual_unit_cost,actual_fixed\nCore,'+values().join(',')+'\n')
+ a.download='scenario.csv';a.click()
+}
+el('inputs').oninput=update
+resetCase()
+</script></html>

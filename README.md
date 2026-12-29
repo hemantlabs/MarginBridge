@@ -1,2 +1,38 @@
 # MarginBridge
-FP&amp;A variance analysis in your browser. Reconcile operating profit by volume, price, discounts, unit cost and overhead.
+
+**[Explore the interactive example](https://leoooo07.github.io/MarginBridge/)** · [Excel report](https://leoooo07.github.io/MarginBridge/sample.xlsx) · [Sample CSV](sample.csv) · [Python analysis](marginbridge.py)
+
+Net sales beat plan by ₹2,20,000. Operating profit missed by ₹1,00,000. What changed?
+
+| Operating profit bridge | INR |
+| --- | ---: |
+| Plan | 4,00,000 |
+| More units at planned contribution | +1,20,000 |
+| Higher list price | +60,000 |
+| Larger discounts | −1,20,000 |
+| Higher unit cost | −1,20,000 |
+| Higher fixed cost | −40,000 |
+| Actual | 3,00,000 |
+
+**Try it** · Change the actual discount from ₹200 to ₹100. At the same volume, operating profit rises to ₹4,20,000. Consider whether that volume would hold if customers paid more.
+
+## Run the Python report
+
+Use Python 3.10+ from the project directory.
+
+```sh
+python -m pip install -r requirements.txt
+python marginbridge.py sample.csv review.xlsx
+python -m unittest -v
+```
+
+Use a new output filename for each run. The Excel report is a static snapshot with three sheets. Profit review shows the running profit and reconciliation residual, By product shows each driver, and Input snapshot preserves the underlying figures. Rerun after changing the CSV.
+
+## Model and limits
+
+- Use the sample header, one distinct product per row, up to 100 rows and the same reporting period. Enter zero units for new or discontinued products in the absent period.
+- Use whole rupees excluding taxes. Enter price, discount and variable cost per unit. Enter fixed costs as a total for the period and allocate shared expenses once. Maximum 1,000,000 units or rupees per unit and ₹999,999,999 fixed costs per row.
+- Operating profit = units × (list price − discount − unit cost) − fixed costs. Volume uses planned contribution per unit. List price, discount and unit cost changes use actual units. Product mix is included in product-level volume effects.
+- The browser models one product and exports a Python-ready CSV. Add rows for a portfolio report. Inputs remain local. No sign-in or bank connection required.
+
+Built by Hemant Raut with OpenAI Codex assistance. MIT license.
