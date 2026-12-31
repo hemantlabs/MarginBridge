@@ -28,3 +28,41 @@ test('boundary is exact across 101 settings, including zero and negative contrib
    }
  }
 })
+
+const pricingCSV=new Function(script.split("el('cut').oninput")[0]+';return pricingCSV')()
+function matrix(v,selected=50){
+ const [header,...rows]=pricingCSV(v,selected).trimEnd().split('\r\n')
+ const names=header.split(',')
+ return rows.map(line=>{
+   const fields=line.split(',')
+   assert.equal(fields.length,names.length)
+   return Object.fromEntries(names.map((name,i)=>[name,fields[i]]))
+ })
+}
+test('pricing export marks the slider, preserves inputs and reconciles every profit',()=>{
+ const v=initial.slice(), rows=matrix(v)
+ assert.equal(rows.length,101)
+ assert.deepEqual(rows.filter(r=>r.selected==='yes').map(r=>r.recovery_pct),['50'])
+ assert.equal(rows[50].min_units,'1164')
+ assert.equal(rows[50].gap_to_plan_inr,'-20000')
+ rows.forEach((r,i)=>{
+   assert.equal(+r.recovery_pct,i)
+   assert.equal(+r.profit_at_actual_units_inr,1200*(1550-200+2*i-900)-240000)
+   assert.equal(+r.profit_at_actual_units_inr + Number(r.gap_to_plan_inr),400000)
+ })
+ assert.deepEqual(v,initial)
+})
+test('export distinguishes negative, flat, impossible and capped volumes',()=>{
+ const v=initial.slice()
+ v[8]=1450
+ const blocked=matrix(v)
+ assert.equal(blocked[50].feasibility,'unreachable')
+ assert.equal(blocked[50].min_units,'')
+ v[4]=900000
+ const loss=matrix(v)
+ assert.equal(loss[0].max_units,'600')
+ assert.equal(loss[50].max_units,'1000000')
+ v[4]=0;v[0]=1000000;v[8]=1349
+ assert.equal(matrix(v)[0].feasibility,'above_input_limit')
+ assert.equal(matrix(v)[0].max_units,'')
+})

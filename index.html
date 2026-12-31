@@ -40,6 +40,8 @@ input{font:inherit;min-width:0;width:100%;text-align:right;cursor:text}input:inv
 <div id="answer" aria-live="polite"></div>
 <div id="choices" class="row"></div>
 <p id="boundary"></p>
+<button type="button" class="primary" id="matrix" onclick="downloadMatrix()">Download all 101 pricing scenarios ↓</button>
+<p>Compare 0–100% recovery in a spreadsheet. The selected row is marked. Volume limits use whole units from 0 to 10,00,000.</p>
 </section>
 <section><h2>Multi-product analysis</h2>Export the CSV and add one row per product. Allocate shared fixed costs only once. The <a href="https://github.com/Leoooo07/MarginBridge#run-the-python-report">Python script</a> builds an Excel workbook with a profit review, product variances and an input snapshot.</section>
 <footer>Hemant Raut · Fictional sample · Calculations stay in this browser. Reload restores the example.</footer></main>
@@ -67,6 +69,30 @@ function frontier(v,percent){
  }
  const min=Math.max(0,Math.ceil(need/unit))
  return {unit,recovered,min,headroom:q-min,at:min*unit-g,below:(min-1)*unit-g}
+}
+function pricingCSV(v,selected){
+ const target=bridge(v).start
+ const [units,price,discount,cost,fixed]=v.slice(5)
+ const rows=[['recovery_pct','selected','plan_profit_inr','actual_units','list_price_inr','original_discount_inr','unit_cost_inr','fixed_cost_inr','recovered_per_unit_inr','net_price_inr','contribution_per_unit_inr','profit_at_actual_units_inr','gap_to_plan_inr','feasibility','min_units','max_units']]
+ for(let pct=0;pct<=100;pct++){
+   const f=frontier(v,pct)
+   const profit=units*f.unit-fixed
+   const low=f.unit>0?f.min:0
+   const high=Math.min(1000000,f.maximum??1000000)
+   const feasible=f.unit>0?low<=high:f.possible
+   const status=feasible?'feasible':f.unit>0?'above_input_limit':'unreachable'
+   rows.push([pct,pct===selected?'yes':'no',target,units,price,discount,cost,fixed,
+     f.recovered,price-discount+f.recovered,f.unit,profit,target-profit,status,
+     feasible?low:'',feasible?high:''])
+ }
+ return rows.map(row=>row.join(',')).join('\r\n')+'\r\n'
+}
+function downloadMatrix(){
+ if(!el('inputs').checkValidity()||el('matrix').disabled)return
+ const a=document.createElement('a')
+ a.download='pricing-scenarios.csv'
+ a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(pricingCSV(values(),Number(el('cut').value)))
+ a.click()
 }
 function describe(f){
  if(f.unit<=0){
@@ -96,6 +122,7 @@ function update(){
  const v=values(),[u,p,d,c,f,q,a,b,k,g]=v
  const bad=!el('inputs').checkValidity()||d>p||b>a
  el('csv').disabled=bad
+ el('matrix').disabled=bad
  el('trade').hidden=bad
  if(!bad)trade(v)
  if(bad){

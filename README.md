@@ -4,7 +4,9 @@
 
 [Open the pricing experiment](https://leoooo07.github.io/MarginBridge/#trade). Recover half the ₹200 discount in the sample. At ₹550 contribution per unit, 1,164 units earn ₹4,00,200. One fewer earns ₹3,99,650. That gives a 36-unit cushion against the ₹4 lakh plan.
 
-The slider changes the experiment only. The CSV keeps your base scenario. The model holds costs fixed and calculates a threshold, not a demand forecast. Run `node --test pricing.test.cjs` to check the boundaries, including loss-making units.
+The slider changes the experiment only. **Download all 101 pricing scenarios** exports one row per percentage point. Filter `selected` to `yes` for the current slider. A positive `gap_to_plan_inr` is a shortfall and a negative value is a surplus. The sample at 50% earns ₹4,20,000 at 1,200 units, ₹20,000 above plan.
+
+The minimum and maximum columns give the inclusive range that meets plan within 0–10,00,000 units. Blank bounds mean no feasible volume. With a negative contribution, selling more can reduce profit. **Export Python input CSV** still keeps your base scenario. The model holds costs fixed and calculates a threshold, not a demand forecast. Run `node --test pricing.test.cjs` to check the boundaries, including loss-making units.
 
 **[Explore the interactive example](https://leoooo07.github.io/MarginBridge/)** · [Excel report](https://leoooo07.github.io/MarginBridge/sample.xlsx) · [Sample CSV](sample.csv) · [Python analysis](marginbridge.py)
 
