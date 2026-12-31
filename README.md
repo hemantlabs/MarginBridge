@@ -1,5 +1,11 @@
 # MarginBridge
 
+### How much volume can a price change cost?
+
+[Open the pricing experiment](https://leoooo07.github.io/MarginBridge/#trade). Recover half the ₹200 discount in the sample. At ₹550 contribution per unit, 1,164 units earn ₹4,00,200. One fewer earns ₹3,99,650. That gives a 36-unit cushion against the ₹4 lakh plan.
+
+The slider changes the experiment only. The CSV keeps your base scenario. The model holds costs fixed and calculates a threshold, not a demand forecast. Run `node --test pricing.test.cjs` to check the boundaries, including loss-making units.
+
 **[Explore the interactive example](https://leoooo07.github.io/MarginBridge/)** · [Excel report](https://leoooo07.github.io/MarginBridge/sample.xlsx) · [Sample CSV](sample.csv) · [Python analysis](marginbridge.py)
 
 Net sales beat plan by ₹2,20,000. Operating profit missed by ₹1,00,000. What changed?

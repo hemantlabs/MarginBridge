@@ -16,6 +16,9 @@ input{font:inherit;min-width:0;width:100%;text-align:right;cursor:text}input:inv
 @media(max-width:850px){.panels{grid-template-columns:1fr}.stats{gap:6px}article{padding:12px}}
 @media(max-width:580px){.stats{grid-template-columns:1fr}article{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}article span{font-size:12px}article small{font-size:10px}section{padding:13px}.bar{grid-template-columns:62px 1fr 86px;font-size:12px}}
 @media print{button:not(.bar),nav,footer{display:none}*{print-color-adjust:exact}.panels{grid-template-columns:1fr 1fr}}
+#trade{margin:16px 0;background:#e9f2ee}#cut{display:block;width:100%;accent-color:#147560;padding:0;margin:14px 0}
+#answer{font:normal clamp(22px,3vw,34px)/1.3 Georgia;margin-bottom:14px}
+#choices button{flex:1 1 155px;text-align:left;padding:12px}#choices button[aria-pressed=true]{background:#182d49;color:white}
 </style>
 <header><b>◩ MarginBridge</b><nav><a href="https://github.com/Leoooo07/MarginBridge">Python & Excel</a><button onclick="window.print()">Print report</button></nav></header>
 <main><small>FP&amp;A &nbsp; / &nbsp; Plan vs actual &nbsp; / &nbsp; INR</small>
@@ -28,6 +31,16 @@ input{font:inherit;min-width:0;width:100%;text-align:right;cursor:text}input:inv
 <p>One product, one period. Use whole rupees per unit, except for total fixed costs.</p>
 <form id="inputs" onsubmit="return false"></form>
 <p id="action"></p><button class="primary" id="csv" onclick="downloadCSV()">Export Python input CSV</button></section></div>
+<section id="trade">
+<small>Pricing experiment / one product</small>
+<h2>How many sales can you afford to lose?</h2>
+<p>Recover part of the actual discount. Hold unit costs and overhead fixed, then find the smallest order book that still meets planned profit.</p>
+<label for="cut">Discount recovered per unit <strong id="saved"></strong></label>
+<input id="cut" type="range" min="0" max="100" value="50" step="1">
+<div id="answer" aria-live="polite"></div>
+<div id="choices" class="row"></div>
+<p id="boundary"></p>
+</section>
 <section><h2>Multi-product analysis</h2>Export the CSV and add one row per product. Allocate shared fixed costs only once. The <a href="https://github.com/Leoooo07/MarginBridge#run-the-python-report">Python script</a> builds an Excel workbook with a profit review, product variances and an input snapshot.</section>
 <footer>Hemant Raut · Fictional sample · Calculations stay in this browser. Reload restores the example.</footer></main>
 <script>
@@ -42,7 +55,38 @@ const cash=v=>(v<0?'−':'')+'₹'+Math.abs(v).toLocaleString('en-IN')
 const signed=v=>(v>0?'+':'')+cash(v)
 const initial=[1000,1500,100,800,200000,1200,1550,200,900,240000]
 let selected=3
+function frontier(v,percent){
+ const {start}=bridge(v)
+ const [q,a,b,k,g]=v.slice(5)
+ const recovered=Math.floor(b*percent/100)
+ const unit=a-b+recovered-k
+ const need=start+g
+ if(unit<=0){
+   const maximum=unit<0&&need<=0?Math.floor(need/unit):null
+   return {unit,recovered,maximum,possible:need<=0}
+ }
+ const min=Math.max(0,Math.ceil(need/unit))
+ return {unit,recovered,min,headroom:q-min,at:min*unit-g,below:(min-1)*unit-g}
+}
+function describe(f){
+ if(f.unit<=0){
+   if(!f.possible)return 'Plan unreachable at this contribution.'
+   return f.unit===0?'Any volume meets plan.':'Plan met up to '+f.maximum.toLocaleString('en-IN')+' units.'
+ }
+ if(f.min>1000000)return 'Required volume exceeds the input limit.'
+ return f.headroom>=0?'Can lose '+f.headroom.toLocaleString('en-IN')+' units':'Need '+(-f.headroom).toLocaleString('en-IN')+' extra units'
+}
+function trade(v){
+ const percent=Number(el('cut').value), f=frontier(v,percent)
+ el('saved').textContent=percent+'% · '+cash(f.recovered)+' (rounded down)'
+ el('answer').textContent=describe(f)
+ el('boundary').textContent='Contribution per unit '+cash(f.unit)+'. '+(f.unit<=0?'More units cannot improve profit.':f.min===0?'Zero units already meet plan.':f.min.toLocaleString('en-IN')+' units earn '+cash(f.at)+'. One fewer earns '+cash(f.below)+', below plan.')
+ el('choices').innerHTML=[0,25,50,75,100].map(p=>'<button type="button" aria-pressed="'+(percent===p)+'" onclick="chooseCut('+p+')">'+p+'% recovery<br>'+describe(frontier(v,p))+'</button>').join('')
+}
+function chooseCut(p){el('cut').value=p;update();el('cut').focus()}
+el('cut').oninput=update
 function resetCase(){
+ el('cut').value=50
  selected=3
  el('inputs').innerHTML='<label><span>Driver</span><span>Plan</span><span>Actual</span></label>'+['Units','List price','Discount','Unit cost','Fixed costs'].map((name,i)=>`<label><span>${name}</span>${[i,i+5].map(n=>`<input type="number" aria-label="${n<5?'Plan':'Actual'} ${name}" id="v${n}" required min="0" max="${i===4?999999999:1000000}" step="1" value="${initial[n]}">`).join('')}</label>`).join('')
  update()
@@ -52,6 +96,8 @@ function update(){
  const v=values(),[u,p,d,c,f,q,a,b,k,g]=v
  const bad=!el('inputs').checkValidity()||d>p||b>a
  el('csv').disabled=bad
+ el('trade').hidden=bad
+ if(!bad)trade(v)
  if(bad){
   for(const id of ['stats','chart','check','action'])el(id).innerHTML=''
   el('headline').textContent='Check the inputs'
